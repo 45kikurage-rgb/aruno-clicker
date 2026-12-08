@@ -129,7 +129,7 @@ test("GET on an empty database seeds the initial v2 layout at runtime", async ()
   assert.equal(body.slots[11].kind, "menu");
   assert.equal(body.slots[11].items.length, 4);
   assert.equal(body.slots[11].items[0].kind, "update");
-  assert.deepEqual(body.pool, []);
+  assert.deepEqual(body.pool, [{ id: "applist", kind: "app_list", title: "アプリ一覧", icon: "apps" }]);
 });
 
 test("PUT without authentication is rejected", async () => {
@@ -298,6 +298,21 @@ test("validateLayout enforces the v2 format rules", () => {
 
   assert.equal(validateLayout({ v: 1, slots: base() }).ok, false); // v1 is not accepted as v2
   assert.equal(validateLayout({ v: 2, slots: base().slice(0, 15) }).ok, false); // not 16 slots
+
+  // app_list tile (spec 2026-12-07): no parameters, at most one overall.
+  const appListTile = { id: "al1", kind: "app_list", title: "アプリ一覧", icon: "apps" };
+  assert.equal(validateLayout({ v: 2, slots: base(), pool: [appListTile] }).ok, true); // in pool
+  slots = base(); slots[0] = appListTile;
+  assert.equal(validateLayout({ v: 2, slots }).ok, true); // in a slot
+  assert.equal(validateLayout({ v: 2, slots, pool: [{ ...appListTile, id: "al2" }] }).ok, false); // slot + pool = two
+  slots = base(); slots[0] = { ...appListTile, pkg: "com.example.app" };
+  assert.equal(validateLayout({ v: 2, slots }).ok, false); // parameter rejected
+  slots = base(); slots[0] = { ...appListTile, url: "https://example.com/" };
+  assert.equal(validateLayout({ v: 2, slots }).ok, false); // parameter rejected
+  slots = base(); slots[0] = { id: "al1", kind: "app_list", title: "アプリ一覧" };
+  assert.equal(validateLayout({ v: 2, slots }).ok, false); // icon required
+  slots = base(); slots[0] = { ...appListTile, icon: "bogus" };
+  assert.equal(validateLayout({ v: 2, slots }).ok, false); // unknown icon rejected
 });
 
 test("upgradeLayout converts a stored v1 layout to v2", () => {

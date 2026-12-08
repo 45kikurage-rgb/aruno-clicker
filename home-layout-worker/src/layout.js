@@ -20,12 +20,12 @@ export const MAX_URL_LENGTH = 2048;
 export const BUILTIN_ICONS = [
   "honey", "qr", "pig", "airplane", "live", "tiker", "mail",
   "settings", "updates", "id", "copy", "link", "wifi", "storage", "tag",
-  "auto", "roulette",
+  "auto", "roulette", "apps",
 ];
 
 export const SLOT_KINDS = [
   "app", "web", "copy", "download", "update", "install",
-  "settings", "menu", "wifi", "airplane", "label", "blank",
+  "settings", "menu", "wifi", "airplane", "label", "blank", "app_list",
 ];
 export const MENU_ITEM_KINDS = ["update", "storage", "web", "app", "copy"];
 export const COPY_TYPES = ["text", "url", "deviceId"];
@@ -197,6 +197,21 @@ function normalizeTile(raw, field, { inPool }) {
     Object.assign(out, copy.value);
     return pass(out);
   }
+  if (raw.kind === "app_list") {
+    // App-list tile (spec 2026-12-07): opens the on-device list of
+    // launchable apps. It takes no parameters; any parameter field is
+    // rejected. At most one app_list tile may exist in the whole layout
+    // (enforced in validateLayout).
+    for (const key of ["pkg", "url", "browser", "copyType", "text", "items"]) {
+      if (raw[key] !== undefined && raw[key] !== null) {
+        return fail(`${field}.${key} is not allowed for app_list tiles`);
+      }
+    }
+    const icon = checkIcon(raw.icon, `${field}.icon`, { required: true });
+    if (!icon.ok) return icon;
+    out.icon = icon.value;
+    return pass(out);
+  }
 
   const icon = checkIcon(raw.icon, `${field}.icon`, { required: true });
   if (!icon.ok) return icon;
@@ -290,10 +305,15 @@ export function validateLayout(body) {
     pool.push(tile.value);
   }
   const seen = new Set();
+  let appListCount = 0;
   for (const tile of [...slots, ...pool]) {
     if (tile.kind === "blank") continue;
     if (seen.has(tile.id)) return fail(`duplicate tile id: ${tile.id}`);
     seen.add(tile.id);
+    if (tile.kind === "app_list") appListCount++;
+  }
+  if (appListCount > 1) {
+    return fail("at most one app_list tile is allowed in the whole layout");
   }
   if (settingsCount < 1) {
     return fail("at least one settings tile is required in the slots so the settings screen stays reachable");
