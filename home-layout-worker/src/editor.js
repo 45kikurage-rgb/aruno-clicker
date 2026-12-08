@@ -19,7 +19,7 @@ const PWA_HEAD = `
 <meta name="apple-mobile-web-app-title" content="${SITE_NAME}">
 <script src="/pwa/register.js" defer></script>`;
 
-const ICONS = ["honey", "qr", "pig", "airplane", "live", "tiker", "mail", "settings", "updates", "id", "copy", "link", "wifi", "storage", "tag", "auto", "roulette"];
+const ICONS = ["honey", "qr", "pig", "airplane", "live", "tiker", "mail", "settings", "updates", "id", "copy", "link", "wifi", "storage", "tag", "auto", "roulette", "apps"];
 // Roulette wheel with 8 pockets, drawn in the same line style as the
 // app's built-in icons (honey / qr / pig). Used for the editor preview;
 // the app ships the matching drawable.
@@ -27,12 +27,13 @@ const ROULETTE_SVG = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none
 const ICON_GLYPHS = {
   honey: "🍯", qr: "▦", pig: "🐷", airplane: "✈", live: "●", tiker: "📱",
   mail: "✉", settings: "⚙", updates: "⟳", id: "ID", copy: "⧉", link: "🔗",
-  wifi: "📶", storage: "💾", tag: "🏷", auto: "🌪", roulette: "◎",
+  wifi: "📶", storage: "💾", tag: "🏷", auto: "🌪", roulette: "◎", apps: "⊞",
 };
 const TILE_KINDS = [
   ["app", "アプリ起動"], ["copy", "コピー"], ["web", "リンク"],
   ["download", "ダウンロード"], ["update", "アプリ更新"], ["install", "アプリ入手"], ["settings", "設定"],
   ["menu", "せり上がり"], ["wifi", "Wi-Fi"], ["airplane", "機内モード"], ["label", "ラベル"],
+  ["app_list", "アプリ一覧"],
 ];
 const ITEM_KINDS = [
   ["update", "アプリ更新"], ["app", "アプリ起動"], ["storage", "スト埋め"],
@@ -267,6 +268,7 @@ function renderPanel() {
     fields += '<div class="hint">アイコンはコピー（紙2枚）に統一されます。何をコピーするかは表示名で表してください。</div>';
   }
   if (t.kind === 'settings' || t.kind === 'wifi' || t.kind === 'airplane' || t.kind === 'label') fields += iconFieldHtml(t);
+  if (t.kind === 'app_list') fields += iconFieldHtml(t) + '<div class="hint">押すと、16マスに無いアプリの一覧を端末側で開きます。紐づけは不要です。アプリ一覧タイルは配置全体で1つまでです（アプリ側の対応が必要。未対応の間は空白表示）。</div>';
   var menuHtml = '';
   if (t.kind === 'menu') {
     fields += iconFieldHtml(t);
@@ -311,6 +313,7 @@ function renderPanel() {
     t.kind = b.dataset.k; S.selItem = -1;
     if (t.kind === 'menu' && !t.items) t.items = [{ kind: 'update', title: '新しい項目', pkg: '' }];
     if (t.kind === 'copy' && !t.copyType) t.copyType = 'text';
+    if (t.kind === 'app_list' && !t.icon) t.icon = 'apps';
     render();
   }); });
   function bind(id, obj, key, rerender) { var el = document.getElementById(id); if (el) el.addEventListener('input', function () { obj[key] = el.value; if (rerender) render(); else if (key === 'title') { var lb = document.querySelector('.tile[data-tid="' + S.sel + '"] .lb'); if (lb) lb.textContent = el.value; } }); }
@@ -367,6 +370,7 @@ function cleanTile(t) {
   if (t.kind === 'web') { o.icon = t.icon || 'link'; o.url = t.url || ''; if (t.browser) o.browser = t.browser; }
   if (t.kind === 'copy') { o.copyType = t.copyType || 'text'; if (t.copyType === 'text') o.text = t.text || ''; if (t.copyType === 'url') o.url = t.url || ''; }
   if (t.kind === 'settings' || t.kind === 'wifi' || t.kind === 'airplane' || t.kind === 'label') o.icon = t.icon || (t.kind === 'settings' ? 'settings' : t.kind === 'wifi' ? 'wifi' : t.kind === 'airplane' ? 'airplane' : 'tag');
+  if (t.kind === 'app_list') o.icon = t.icon || 'apps';
   if (t.kind === 'menu') { o.icon = t.icon || 'updates'; o.items = (t.items || []).map(cleanItem); }
   return o;
 }

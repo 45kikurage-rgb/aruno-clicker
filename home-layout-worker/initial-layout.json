@@ -132,5 +132,12 @@
       "icon": "wifi"
     }
   ],
-  "pool": []
+  "pool": [
+    {
+      "id": "applist",
+      "kind": "app_list",
+      "title": "アプリ一覧",
+      "icon": "apps"
+    }
+  ]
 }
